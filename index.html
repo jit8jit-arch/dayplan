@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<title>DayPlan — Activity Planner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-deep:#0a0a0f;
+  --bg-card:#13131a;
+  --bg-card-hover:#1a1a24;
+  --bg-surface:#1e1e2a;
+  --bg-input:#16161f;
+  --accent:#e8a838;
+  --accent-dim:rgba(232,168,56,0.15);
+  --accent-glow:rgba(232,168,56,0.3);
+  --accent-soft:#f0c060;
+  --text-primary:#eeeef0;
+  --text-secondary:#8888a0;
+  --text-dim:#555570;
+  --border:#2a2a3a;
+  --border-light:#3a3a50;
+  --success:#34d399;
+  --danger:#f87171;
+  --info:#60a5fa;
+  --purple:#a78bfa;
+  --radius:16px;
+  --radius-sm:10px;
+  --radius-xs:6px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --font:'Outfit',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--font);
+  background:var(--bg-deep);
+  color:var(--text-primary);
+  min-height:100dvh;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+  padding-top:var(--safe-top);
+  padding-bottom:calc(80px + var(--safe-bottom));
+}
+input,select,textarea,button{font-family:var(--font);font-size:1rem;border:none;outline:none;background:none;color:var(--text-primary)}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ─── HEADER ─── */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,10,15,0.85);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:16px 20px 12px;
+}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),#d4882a);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:800;color:var(--bg-deep);
+}
+.logo-text{font-size:1.25rem;font-weight:700;letter-spacing:-0.5px}
+.logo-text span{color:var(--accent)}
+.header-date{font-size:0.8rem;color:var(--text-secondary);font-weight:500}
+.live-clock{
+  font-family:var(--mono);font-size:0.85rem;font-weight:500;
+  color:var(--accent);
+  background:var(--accent-dim);
+  padding:6px 12px;border-radius:20px;
+  display:flex;align-items:center;gap:6px;
+}
+.clock-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--accent);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.7)}}
+
+/* ─── VIEW TABS ─── */
+.view-tabs{display:flex;gap:4px;background:var(--bg-input);border-radius:12px;padding:3px}
+.view-tab{
+  flex:1;padding:8px 0;text-align:center;border-radius:10px;
+  font-size:0.82rem;font-weight:600;color:var(--text-secondary);
+  transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+  position:relative;
+}
+.view-tab.active{background:var(--accent);color:var(--bg-deep)}
+.view-tab:active{transform:scale(0.96)}
+
+/* ─── DAY NAVIGATOR ─── */
+.day-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px 6px;
+}
+.day-nav-title{font-size:1.1rem;font-weight:700}
+.day-nav-btn{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--bg-card);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-secondary);font-size:1.1rem;
+  transition:all 0.2s;
+}
+.day-nav-btn:active{background:var(--accent-dim);color:var(--accent);transform:scale(0.92)}
+
+/* ─── WEEK STRIP ─── */
+.week-strip{
+  display:flex;gap:6px;padding:10px 20px 14px;overflow-x:auto;
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.week-strip::-webkit-scrollbar{display:none}
+.week-day{
+  flex:0 0 auto;width:52px;padding:10px 0;border-radius:14px;text-align:center;
+  background:var(--bg-card);border:1.5px solid transparent;
+  transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+  cursor:pointer;
+}
+.week-day .wd-name{font-size:0.65rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px}
+.week-day .wd-num{font-size:1.15rem;font-weight:700;margin-top:4px;color:var(--text-secondary)}
+.week-day.today{border-color:var(--accent);background:var(--accent-dim)}
+.week-day.today .wd-num{color:var(--accent)}
+.week-day.today .wd-name{color:var(--accent-soft)}
+.week-day.selected{background:var(--accent);border-color:var(--accent)}
+.week-day.selected .wd-name,.week-day.selected .wd-num{color:var(--bg-deep)}
+.week-day.has-events::after{
+  content:'';display:block;width:5px;height:5px;border-radius:50%;
+  background:var(--accent);margin:5px auto 0;
+}
+.week-day.selected.has-events::after{background:var(--bg-deep)}
+
+/* ─── STATS BAR ─── */
+.stats-bar{
+  display:flex;gap:8px;padding:0 20px 14px;overflow-x:auto;
+  scrollbar-width:none;
+}
+.stats-bar::-webkit-scrollbar{display:none}
+.stat-chip{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  padding:8px 14px;border-radius:12px;
+  background:var(--bg-card);border:1px solid var(--border);
+  font-size:0.75rem;font-weight:600;color:var(--text-secondary);white-space:nowrap;
+}
+.stat-chip .sc-val{color:var(--text-primary);font-size:0.85rem}
+.stat-chip .sc-dot{width:8px;height:8px;border-radius:50%}
+
+/* ─── TIMELINE ─── */
+.timeline-section{padding:0 20px 20px}
+.timeline-label{
+  font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;
+  color:var(--text-dim);margin:16px 0 10px;
+}
+.now-indicator{
+  display:flex;align-items:center;gap:8px;margin:12px 0;
+  animation:fadeSlide 0.5s ease;
+}
+.now-line{flex:1;height:2px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px}
+.now-badge{
+  font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;
+  color:var(--accent);background:var(--accent-dim);
+  padding:4px 10px;border-radius:20px;
+  animation:pulse-badge 3s ease-in-out infinite;
+}
+@keyframes pulse-badge{0%,100%{box-shadow:0 0 0 0 var(--accent-glow)}50%{box-shadow:0 0 12px 4px var(--accent-glow)}}
+
+/* ─── ACTIVITY CARD ─── */
+.activity-card{
+  position:relative;
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+  margin-bottom:10px;
+  transition:all 0.35s cubic-bezier(0.4,0,0.2,1);
+  overflow:hidden;
+  animation:cardIn 0.4s cubic-bezier(0.2,0,0,1) both;
+}
+.activity-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:4px;
+  border-radius:4px 0 0 4px;
+}
+.activity-card[data-cat="work"]::before{background:var(--info)}
+.activity-card[data-cat="personal"]::before{background:var(--purple)}
+.activity-card[data-cat="health"]::before{background:var(--success)}
+.activity-card[data-cat="meal"]::before{background:#fb923c}
+.activity-card[data-cat="meeting"]::before{background:#f472b6}
+.activity-card[data-cat="errand"]::before{background:#38bdf8}
+.activity-card[data-cat="other"]::before{background:var(--text-dim)}
+
+.activity-card.is-current{
+  border-color:var(--accent);
+  background:linear-gradient(135deg,rgba(232,168,56,0.08),rgba(232,168,56,0.02));
+  box-shadow:0 0 20px rgba(232,168,56,0.1);
+  animation:currentGlow 3s ease-in-out infinite;
+}
+@keyframes currentGlow{
+  0%,100%{box-shadow:0 0 20px rgba(232,168,56,0.1)}
+  50%{box-shadow:0 0 30px rgba(232,168,56,0.2)}
+}
+.activity-card.is-done{opacity:0.5}
+.activity-card.is-done .ac-title{text-decoration:line-through}
+@keyframes cardIn{from{opacity:0;transform:translateY(12px)}}
+
+.ac-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ac-title{font-size:0.95rem;font-weight:600;line-height:1.3;flex:1}
+.ac-badge{
+  font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;
+  padding:4px 8px;border-radius:6px;white-space:nowrap;
+}
+.ac-badge.current{background:var(--accent);color:var(--bg-deep);animation:pulse 2s ease-in-out infinite}
+.ac-badge.upcoming{background:var(--accent-dim);color:var(--accent)}
+.ac-badge.done{background:rgba(52,211,153,0.15);color:var(--success)}
+
+.ac-meta{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.ac-time{
+  font-family:var(--mono);font-size:0.78rem;font-weight:500;
+  color:var(--text-secondary);display:flex;align-items:center;gap:4px;
+}
+.ac-time svg{width:14px;height:14px;opacity:0.6}
+.ac-cat{
+  font-size:0.68rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;
+  padding:3px 8px;border-radius:6px;
+}
+.ac-cat[data-c="work"]{background:rgba(96,165,250,0.15);color:var(--info)}
+.ac-cat[data-c="personal"]{background:rgba(167,139,250,0.15);color:var(--purple)}
+.ac-cat[data-c="health"]{background:rgba(52,211,153,0.15);color:var(--success)}
+.ac-cat[data-c="meal"]{background:rgba(251,146,60,0.15);color:#fb923c}
+.ac-cat[data-c="meeting"]{background:rgba(244,114,182,0.15);color:#f472b6}
+.ac-cat[data-c="errand"]{background:rgba(56,189,248,0.15);color:#38bdf8}
+.ac-cat[data-c="other"]{background:rgba(85,85,112,0.15);color:var(--text-dim)}
+
+.ac-note{font-size:0.8rem;color:var(--text-secondary);margin-top:8px;line-height:1.4}
+.ac-actions{display:flex;gap:6px;margin-top:10px}
+.ac-btn{
+  padding:6px 12px;border-radius:8px;font-size:0.72rem;font-weight:600;
+  border:1px solid var(--border);color:var(--text-secondary);
+  transition:all 0.2s;display:flex;align-items:center;gap:4px;
+}
+.ac-btn:active{transform:scale(0.94)}
+.ac-btn.done-btn:hover,.ac-btn.done-btn:active{background:rgba(52,211,153,0.15);color:var(--success);border-color:var(--success)}
+.ac-btn.edit-btn:hover,.ac-btn.edit-btn:active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+.ac-btn.del-btn:hover,.ac-btn.del-btn:active{background:rgba(248,113,113,0.15);color:var(--danger);border-color:var(--danger)}
+
+/* ─── EMPTY STATE ─── */
+.empty-state{
+  text-align:center;padding:60px 20px;
+  animation:fadeSlide 0.5s ease;
+}
+.empty-icon{font-size:3rem;margin-bottom:16px;opacity:0.3}
+.empty-title{font-size:1rem;font-weight:600;color:var(--text-secondary);margin-bottom:6px}
+.empty-sub{font-size:0.82rem;color:var(--text-dim)}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── WEEKLY VIEW ─── */
+.weekly-view{padding:0 20px 20px}
+.weekly-day-block{margin-bottom:18px;animation:cardIn 0.4s ease both}
+.wdb-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:10px;
+}
+.wdb-title{font-size:0.9rem;font-weight:700}
+.wdb-title.is-today{color:var(--accent)}
+.wdb-count{font-size:0.72rem;color:var(--text-dim);font-weight:600}
+.wdb-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  background:var(--bg-card);border-radius:var(--radius-sm);margin-bottom:6px;
+  border:1px solid var(--border);transition:all 0.2s;
+}
+.wdb-item.is-current{border-color:var(--accent);background:var(--accent-dim)}
+.wdb-item.is-done{opacity:0.4}
+.wdb-item.is-done .wdb-item-title{text-decoration:line-through}
+.wdb-color{width:4px;height:28px;border-radius:4px;flex-shrink:0}
+.wdb-color[data-c="work"]{background:var(--info)}
+.wdb-color[data-c="personal"]{background:var(--purple)}
+.wdb-color[data-c="health"]{background:var(--success)}
+.wdb-color[data-c="meal"]{background:#fb923c}
+.wdb-color[data-c="meeting"]{background:#f472b6}
+.wdb-color[data-c="errand"]{background:#38bdf8}
+.wdb-color[data-c="other"]{background:var(--text-dim)}
+.wdb-item-info{flex:1;min-width:0}
+.wdb-item-title{font-size:0.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wdb-item-time{font-family:var(--mono);font-size:0.7rem;color:var(--text-dim);margin-top:2px}
+
+/* ─── FAB ─── */
+.fab{
+  position:fixed;right:20px;bottom:calc(90px + var(--safe-bottom));z-index:90;
+  width:56px;height:56px;border-radius:16px;
+  background:linear-gradient(135deg,var(--accent),#d4882a);
+  color:var(--bg-deep);font-size:1.6rem;font-weight:300;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 30px rgba(232,168,56,0.35);
+  transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.fab:active{transform:scale(0.9) rotate(90deg)}
+
+/* ─── BOTTOM NAV ─── */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  background:rgba(10,10,15,0.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  display:flex;
+  padding:8px 0 calc(8px + var(--safe-bottom));
+}
+.nav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:8px 0;color:var(--text-dim);transition:all 0.3s;
+}
+.nav-item.active{color:var(--accent)}
+.nav-item svg{width:22px;height:22px}
+.nav-item span{font-size:0.62rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+
+/* ─── MODAL / FORM ─── */
+.modal-overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,0.6);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:none;align-items:flex-end;justify-content:center;
+  animation:fadeIn 0.25s ease;
+}
+.modal-overlay.open{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-sheet{
+  width:100%;max-width:500px;max-height:88dvh;
+  background:var(--bg-card);
+  border-radius:24px 24px 0 0;
+  padding:0 20px calc(20px + var(--safe-bottom));
+  overflow-y:auto;
+  animation:slideUp 0.35s cubic-bezier(0.2,0,0,1);
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;border-radius:4px;background:var(--border-light);margin:12px auto 20px}
+.modal-title{font-size:1.15rem;font-weight:700;margin-bottom:20px;text-align:center}
+.form-group{margin-bottom:16px}
+.form-label{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:6px;display:block}
+.form-input,.form-select,.form-textarea{
+  width:100%;padding:12px 14px;
+  background:var(--bg-input);border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text-primary);font-size:0.9rem;
+  transition:border-color 0.2s;
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent)}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238888a0' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.form-select option{background:var(--bg-card);color:var(--text-primary)}
+.form-textarea{resize:vertical;min-height:70px}
+.form-row{display:flex;gap:10px}
+.form-row .form-group{flex:1}
+.form-days{display:flex;gap:6px;flex-wrap:wrap}
+.form-day-chip{
+  padding:8px 12px;border-radius:10px;font-size:0.78rem;font-weight:600;
+  background:var(--bg-input);border:1.5px solid var(--border);
+  color:var(--text-secondary);transition:all 0.2s;cursor:pointer;
+}
+.form-day-chip.active{background:var(--accent);color:var(--bg-deep);border-color:var(--accent)}
+.btn-primary{
+  width:100%;padding:14px;border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,var(--accent),#d4882a);
+  color:var(--bg-deep);font-size:0.95rem;font-weight:700;
+  margin-top:10px;transition:all 0.2s;
+}
+.btn-primary:active{transform:scale(0.97);opacity:0.9}
+.btn-secondary{
+  width:100%;padding:12px;border-radius:var(--radius-sm);
+  background:transparent;border:1.5px solid var(--border);
+  color:var(--text-secondary);font-size:0.85rem;font-weight:600;
+  margin-top:8px;transition:all 0.2s;
+}
+.btn-secondary:active{background:var(--bg-surface)}
+
+/* ─── PROGRESS RING ─── */
+.progress-section{padding:0 20px 10px}
+.progress-bar-container{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 16px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);
+}
+.progress-track{flex:1;height:6px;background:var(--bg-surface);border-radius:6px;overflow:hidden}
+.progress-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent-soft));transition:width 0.8s cubic-bezier(0.4,0,0.2,1)}
+.progress-label{font-size:0.78rem;font-weight:700;color:var(--accent);white-space:nowrap;min-width:45px;text-align:right}
+
+/* ─── SETTINGS VIEW ─── */
+.settings-view{padding:20px;display:none}
+.settings-view.show{display:block}
+.settings-group{margin-bottom:24px}
+.settings-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-dim);margin-bottom:10px}
+.settings-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;background:var(--bg-card);border-radius:var(--radius-sm);
+  border:1px solid var(--border);margin-bottom:6px;
+}
+.settings-item-label{font-size:0.88rem;font-weight:500}
+.settings-item-desc{font-size:0.75rem;color:var(--text-dim);margin-top:2px}
+.toggle{
+  width:46px;height:26px;border-radius:20px;background:var(--bg-surface);border:1.5px solid var(--border);
+  position:relative;transition:all 0.3s;cursor:pointer;
+}
+.toggle.on{background:var(--accent);border-color:var(--accent)}
+.toggle::after{
+  content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:white;transition:all 0.3s;
+}
+.toggle.on::after{left:22px}
+.danger-btn{
+  width:100%;padding:14px;border-radius:var(--radius-sm);
+  background:rgba(248,113,113,0.1);border:1.5px solid rgba(248,113,113,0.3);
+  color:var(--danger);font-size:0.9rem;font-weight:600;transition:all 0.2s;
+}
+.danger-btn:active{background:rgba(248,113,113,0.2);transform:scale(0.97)}
+
+/* ─── HIDE/SHOW VIEWS ─── */
+.view-daily,.view-weekly,.view-settings{display:none}
+.view-daily.show,.view-weekly.show,.view-settings.show{display:block}
+
+/* ─── SWIPE HINT ─── */
+.swipe-hint{
+  position:fixed;bottom:calc(95px + var(--safe-bottom));left:50%;transform:translateX(-50%);
+  font-size:0.7rem;color:var(--text-dim);opacity:0;
+  transition:opacity 0.3s;pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">D</div>
+      <div>
+        <div class="logo-text">Day<span>Plan</span></div>
+        <div class="header-date" id="headerDate"></div>
+      </div>
+    </div>
+    <div class="live-clock" id="liveClock">
+      <div class="clock-dot"></div>
+      <span id="clockTime"></span>
+    </div>
+  </div>
+  <div class="view-tabs">
+    <div class="view-tab active" data-view="daily" onclick="switchView('daily')">Today</div>
+    <div class="view-tab" data-view="weekly" onclick="switchView('weekly')">Week</div>
+    <div class="view-tab" data-view="settings" onclick="switchView('settings')">Settings</div>
+  </div>
+</div>
+
+<!-- DAILY VIEW -->
+<div class="view-daily show" id="viewDaily">
+  <div class="day-nav">
+    <button class="day-nav-btn" onclick="navDay(-1)">‹</button>
+    <div class="day-nav-title" id="dayNavTitle">Today</div>
+    <button class="day-nav-btn" onclick="navDay(1)">›</button>
+  </div>
+  <div class="week-strip" id="weekStrip"></div>
+  <div class="progress-section" id="progressSection">
+    <div class="progress-bar-container">
+      <div style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);white-space:nowrap">Progress</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-label" id="progressLabel">0%</div>
+    </div>
+  </div>
+  <div class="stats-bar" id="statsBar"></div>
+  <div class="timeline-section" id="timelineSection"></div>
+</div>
+
+<!-- WEEKLY VIEW -->
+<div class="view-weekly" id="viewWeekly"></div>
+
+<!-- SETTINGS VIEW -->
+<div class="view-settings" id="viewSettings">
+  <div class="settings-view show">
+    <div class="settings-group">
+      <div class="settings-title">Preferences</div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">24-Hour Format</div>
+          <div class="settings-item-desc">Use 24h time display</div>
+        </div>
+        <div class="toggle" id="toggle24h" onclick="toggleSetting('use24h')"></div>
+      </div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">Show Completed</div>
+          <div class="settings-item-desc">Display finished activities</div>
+        </div>
+        <div class="toggle on" id="toggleCompleted" onclick="toggleSetting('showCompleted')"></div>
+      </div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">Week Starts On</div>
+          <div class="settings-item-desc">Sunday or Monday</div>
+        </div>
+        <select class="form-select" style="width:120px;padding:8px 12px;font-size:0.82rem" id="weekStartSelect" onchange="updateWeekStart()">
+          <option value="0">Sunday</option>
+          <option value="1">Monday</option>
+        </select>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-title">Data</div>
+      <button class="settings-item" style="width:100%;text-align:left;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer" onclick="exportData()">
+        <div class="settings-item-label">Export All Data</div>
+        <div style="color:var(--accent);font-size:0.85rem">↗</div>
+      </button>
+      <div style="height:8px"></div>
+      <button class="settings-item" style="width:100%;text-align:left;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer" onclick="importDataPrompt()">
+        <div class="settings-item-label">Import Data</div>
+        <div style="color:var(--accent);font-size:0.85rem">↙</div>
+      </button>
+    </div>
+    <div class="settings-group">
+      <div class="settings-title">Danger Zone</div>
+      <button class="danger-btn" onclick="clearAllData()">Clear All Activities</button>
+    </div>
+    <div style="text-align:center;padding:30px 0;color:var(--text-dim);font-size:0.75rem">
+      DayPlan v1.0 — Built for jit8jit-arch<br>
+      <span style="color:var(--accent)">⚡</span> PWA · Works Offline
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fabBtn" onclick="openModal()">+</button>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active" data-nav="daily" onclick="switchView('daily')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>Today</span>
+  </div>
+  <div class="nav-item" data-nav="weekly" onclick="switchView('weekly')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+    <span>Week</span>
+  </div>
+  <div class="nav-item" data-nav="settings" onclick="switchView('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    <span>Settings</span>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal-sheet" id="modalSheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">New Activity</div>
+    <input type="hidden" id="editId" value="">
+    <div class="form-group">
+      <label class="form-label">Activity Name</label>
+      <input type="text" class="form-input" id="fTitle" placeholder="What's on your schedule?">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start Time</label>
+        <input type="time" class="form-input" id="fStart">
+      </div>
+      <div class="form-group">
+        <label class="form-label">End Time</label>
+        <input type="time" class="form-input" id="fEnd">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select class="form-select" id="fCat">
+        <option value="work">💼 Work</option>
+        <option value="personal">🧘 Personal</option>
+        <option value="health">💪 Health</option>
+        <option value="meal">🍽 Meal</option>
+        <option value="meeting">🤝 Meeting</option>
+        <option value="errand">🏃 Errand</option>
+        <option value="other">📌 Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <textarea class="form-textarea" id="fNote" placeholder="Add details..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Repeat on Days</label>
+      <div class="form-days" id="formDays"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Activity Date</label>
+      <input type="date" class="form-input" id="fDate">
+    </div>
+    <button class="btn-primary" id="saveBtn" onclick="saveActivity()">Save Activity</button>
+    <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- IMPORT FILE INPUT -->
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+
+<script>
+// ─── STATE ───
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAYS_FULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CAT_LABELS = {work:'Work',personal:'Personal',health:'Health',meal:'Meal',meeting:'Meeting',errand:'Errand',other:'Other'};
+
+let activities = [];
+let settings = { use24h: false, showCompleted: true, weekStart: 0 };
+let selectedDate = new Date();
+let currentView = 'daily';
+
+// ─── INIT ───
+function init() {
+  loadData();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(renderCurrentView, 60000);
+  renderDaySelector();
+  renderFormDays();
+  renderCurrentView();
+  applySettings();
+  
+  // Set default date in form
+  document.getElementById('fDate').valueAsDate = new Date();
+  
+  // Swipe detection
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 80) {
+      if (currentView === 'daily') navDay(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+}
+
+// ─── STORAGE ───
+function loadData() {
+  try {
+    const d = localStorage.getItem('dayplan_activities');
+    if (d) activities = JSON.parse(d);
+    const s = localStorage.getItem('dayplan_settings');
+    if (s) settings = { ...settings, ...JSON.parse(s) };
+  } catch(e) {}
+}
+function saveData() {
+  localStorage.setItem('dayplan_activities', JSON.stringify(activities));
+  localStorage.setItem('dayplan_settings', JSON.stringify(settings));
+}
+
+// ─── CLOCK ───
+function updateClock() {
+  const now = new Date();
+  const h = settings.use24h ? now.getHours() : (now.getHours() % 12 || 12);
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  const ampm = settings.use24h ? '' : (now.getHours() >= 12 ? ' PM' : ' AM');
+  document.getElementById('clockTime').textContent = `${h}:${m}:${s}${ampm}`;
+  document.getElementById('headerDate').textContent = `${DAYS_FULL[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+}
+
+// ─── VIEW SWITCHING ───
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.nav === view));
+  document.querySelector('.view-daily').classList.toggle('show', view === 'daily');
+  document.querySelector('.view-weekly').classList.toggle('show', view === 'weekly');
+  document.querySelector('.view-settings').classList.toggle('show', view === 'settings');
+  document.getElementById('fabBtn').style.display = view === 'settings' ? 'none' : 'flex';
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  if (currentView === 'daily') renderDailyView();
+  else if (currentView === 'weekly') renderWeeklyView();
+}
+
+// ─── DATE HELPERS ───
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function isToday(d) { return dateKey(d) === dateKey(new Date()); }
+function isSameDay(a, b) { return dateKey(a) === dateKey(b); }
+
+function getActivitiesForDate(d) {
+  const dk = dateKey(d);
+  const dow = d.getDay();
+  return activities.filter(a => {
+    if (a.date === dk) return true;
+    if (a.repeat && a.repeat.length > 0 && a.repeat.includes(dow)) {
+      const created = new Date(a.createdDate || a.date);
+      return d >= created;
+    }
+    return false;
+  }).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+}
+
+function navDay(dir) {
+  selectedDate = new Date(selectedDate);
+  selectedDate.setDate(selectedDate.getDate() + dir);
+  renderDaySelector();
+  renderDailyView();
+}
+
+// ─── DAY SELECTOR (WEEK STRIP) ───
+function renderDaySelector() {
+  const strip = document.getElementById('weekStrip');
+  const start = new Date(selectedDate);
+  start.setDate(start.getDate() - start.getDay() + settings.weekStart);
+  
+  const today = new Date();
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const sel = isSameDay(d, selectedDate);
+    const tod = isToday(d);
+    const hasEv = getActivitiesForDate(d).length > 0;
+    html += `<div class="week-day${sel ? ' selected' : ''}${tod ? ' today' : ''}${hasEv ? ' has-events' : ''}" onclick="selectDay(${d.getTime()})">
+      <div class="wd-name">${DAYS[d.getDay()]}</div>
+      <div class="wd-num">${d.getDate()}</div>
+    </div>`;
+  }
+  strip.innerHTML = html;
+
+  const title = isToday(selectedDate) ? 'Today' : 
+    (isSameDay(selectedDate, new Date(new Date().setDate(new Date().getDate()+1)))) ? 'Tomorrow' :
+    (isSameDay(selectedDate, new Date(new Date().setDate(new Date().getDate()-1)))) ? 'Yesterday' :
+    `${MONTHS[selectedDate.getMonth()]} ${selectedDate.getDate()}`;
+  document.getElementById('dayNavTitle').textContent = title;
+}
+
+function selectDay(ts) {
+  selectedDate = new Date(ts);
+  renderDaySelector();
+  renderDailyView();
+}
+
+// ─── DAILY VIEW RENDER ───
+function renderDailyView() {
+  const acts = getActivitiesForDate(selectedDate);
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const isViewToday = isToday(selectedDate);
+
+  // Stats
+  const total = acts.length;
+  const done = acts.filter(a => a.done).length;
+  const cats = {};
+  acts.forEach(a => { cats[a.category] = (cats[a.category] || 0) + 1; });
+  
+  const statsHtml = `
+    <div class="stat-chip"><div class="sc-dot" style="background:var(--accent)"></div><span class="sc-val">${total}</span> Total</div>
+    <div class="stat-chip"><div class="sc-dot" style="background:var(--success)"></div><span class="sc-val">${done}</span> Done</div>
+    <div class="stat-chip"><div class="sc-dot" style="background:var(--info)"></div><span class="sc-val">${total - done}</span> Remaining</div>
+    ${Object.entries(cats).map(([c,n]) => `<div class="stat-chip"><div class="sc-dot" style="background:${getCatColor(c)}"></div><span class="sc-val">${n}</span> ${CAT_LABELS[c]}</div>`).join('')}
+  `;
+  document.getElementById('statsBar').innerHTML = statsHtml;
+
+  // Progress
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = pct + '%';
+  document.getElementById('progressSection').style.display = total > 0 ? 'block' : 'none';
+
+  // Timeline
+  const section = document.getElementById('timelineSection');
+  if (total === 0) {
+    section.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No activities planned</div><div class="empty-sub">Tap + to add your first activity</div></div>`;
+    return;
+  }
+
+  let html = '';
+  let nowInserted = false;
+  let lastPeriod = '';
+
+  acts.forEach((a, idx) => {
+    const startMin = timeToMin(a.start);
+    const endMin = timeToMin(a.end);
+    const isCurrent = isViewToday && !a.done && nowMin >= startMin && nowMin < endMin;
+    const isDone = a.done || (isViewToday && nowMin >= endMin);
+    const isUpcoming = isViewToday && nowMin < startMin;
+
+    // Period label
+    const period = startMin < 720 ? 'Morning' : startMin < 1020 ? 'Afternoon' : 'Evening';
+    if (period !== lastPeriod) {
+      lastPeriod = period;
+      html += `<div class="timeline-label">${period}</div>`;
+    }
+
+    // NOW indicator
+    if (isViewToday && !nowInserted && nowMin < startMin) {
+      html += renderNowIndicator();
+      nowInserted = true;
+    }
+    if (isCurrent && !nowInserted) {
+      html += renderNowIndicator();
+      nowInserted = true;
+    }
+
+    const badge = isCurrent ? '<div class="ac-badge current">NOW</div>' :
+                  isDone ? '<div class="ac-badge done">Done</div>' :
+                  isUpcoming ? '<div class="ac-badge upcoming">Upcoming</div>' : '';
+
+    html += `<div class="activity-card ${isCurrent ? 'is-current' : ''} ${isDone && a.done ? 'is-done' : ''}" data-cat="${a.category}" style="animation-delay:${idx * 0.05}s">
+      <div class="ac-top">
+        <div class="ac-title">${esc(a.title)}</div>
+        ${badge}
+      </div>
+      <div class="ac-meta">
+        <div class="ac-time">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${formatTime(a.start)} – ${formatTime(a.end)}
+        </div>
+        <div class="ac-cat" data-c="${a.category}">${CAT_LABELS[a.category]}</div>
+      </div>
+      ${a.note ? `<div class="ac-note">${esc(a.note)}</div>` : ''}
+      <div class="ac-actions">
+        <button class="ac-btn done-btn" onclick="toggleDone('${a.id}','${dateKey(selectedDate)}')">
+          ${a.done ? '↩ Undo' : '✓ Done'}
+        </button>
+        <button class="ac-btn edit-btn" onclick="editActivity('${a.id}')">✎ Edit</button>
+        <button class="ac-btn del-btn" onclick="deleteActivity('${a.id}')">✕ Del</button>
+      </div>
+    </div>`;
+  });
+
+  if (isViewToday && !nowInserted) {
+    html += renderNowIndicator();
+  }
+
+  section.innerHTML = html;
+}
+
+function renderNowIndicator() {
+  return `<div class="now-indicator"><div class="now-line"></div><div class="now-badge">● NOW</div><div class="now-line" style="background:linear-gradient(270deg,var(--accent),transparent)"></div></div>`;
+}
+
+// ─── WEEKLY VIEW RENDER ───
+function renderWeeklyView() {
+  const container = document.getElementById('viewWeekly');
+  const start = new Date(selectedDate);
+  start.setDate(start.getDate() - start.getDay() + settings.weekStart);
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  let html = '<div class="weekly-view">';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const acts = getActivitiesForDate(d);
+    const tod = isToday(d);
+
+    html += `<div class="weekly-day-block" style="animation-delay:${i * 0.06}s">
+      <div class="wdb-header">
+        <div class="wdb-title ${tod ? 'is-today' : ''}">${DAYS_FULL[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}</div>
+        <div class="wdb-count">${acts.length} activit${acts.length === 1 ? 'y' : 'ies'}</div>
+      </div>`;
+
+    if (acts.length === 0) {
+      html += `<div style="padding:10px 0;color:var(--text-dim);font-size:0.8rem">No activities</div>`;
+    } else {
+      acts.forEach(a => {
+        const startMin = timeToMin(a.start);
+        const endMin = timeToMin(a.end);
+        const isCurrent = tod && !a.done && nowMin >= startMin && nowMin < endMin;
+        html += `<div class="wdb-item ${isCurrent ? 'is-current' : ''} ${a.done ? 'is-done' : ''}" onclick="selectDay(${d.getTime()});switchView('daily')">
+          <div class="wdb-color" data-c="${a.category}"></div>
+          <div class="wdb-item-info">
+            <div class="wdb-item-title">${esc(a.title)}</div>
+            <div class="wdb-item-time">${formatTime(a.start)} – ${formatTime(a.end)}</div>
+          </div>
+          ${isCurrent ? '<div class="ac-badge current" style="font-size:0.55rem;padding:3px 6px">NOW</div>' : ''}
+        </div>`;
+      });
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+// ─── MODAL ───
+function openModal(editId) {
+  document.getElementById('editId').value = editId || '';
+  document.getElementById('modalTitle').textContent = editId ? 'Edit Activity' : 'New Activity';
+  if (!editId) {
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fStart').value = '';
+    document.getElementById('fEnd').value = '';
+    document.getElementById('fCat').value = 'work';
+    document.getElementById('fNote').value = '';
+    document.getElementById('fDate').value = dateKey(selectedDate);
+    document.querySelectorAll('.form-day-chip').forEach(c => c.classList.remove('active'));
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fTitle').focus(), 350);
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+function editActivity(id) {
+  const a = activities.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('editId').value = id;
+  document.getElementById('modalTitle').textContent = 'Edit Activity';
+  document.getElementById('fTitle').value = a.title;
+  document.getElementById('fStart').value = a.start;
+  document.getElementById('fEnd').value = a.end;
+  document.getElementById('fCat').value = a.category;
+  document.getElementById('fNote').value = a.note || '';
+  document.getElementById('fDate').value = a.date;
+  document.querySelectorAll('.form-day-chip').forEach(c => {
+    c.classList.toggle('active', a.repeat && a.repeat.includes(parseInt(c.dataset.day)));
+  });
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function saveActivity() {
+  const title = document.getElementById('fTitle').value.trim();
+  const start = document.getElementById('fStart').value;
+  const end = document.getElementById('fEnd').value;
+  const cat = document.getElementById('fCat').value;
+  const note = document.getElementById('fNote').value.trim();
+  const date = document.getElementById('fDate').value;
+  const editId = document.getElementById('editId').value;
+
+  if (!title || !start || !end) {
+    shakeElement(document.getElementById('saveBtn'));
+    return;
+  }
+
+  const repeatDays = [];
+  document.querySelectorAll('.form-day-chip.active').forEach(c => repeatDays.push(parseInt(c.dataset.day)));
+
+  if (editId) {
+    const idx = activities.findIndex(a => a.id === editId);
+    if (idx > -1) {
+      activities[idx] = { ...activities[idx], title, start, end, category: cat, note, date, repeat: repeatDays };
+    }
+  } else {
+    activities.push({
+      id: 'a' + Date.now() + Math.random().toString(36).substr(2, 5),
+      title, start, end, category: cat, note, date,
+      repeat: repeatDays,
+      done: false,
+      createdDate: date
+    });
+  }
+
+  saveData();
+  closeModal();
+  renderCurrentView();
+  renderDaySelector();
+}
+
+function deleteActivity(id) {
+  if (!confirm('Delete this activity?')) return;
+  activities = activities.filter(a => a.id !== id);
+  saveData();
+  renderCurrentView();
+  renderDaySelector();
+}
+
+function toggleDone(id, dk) {
+  const a = activities.find(x => x.id === id);
+  if (a) {
+    // For repeating activities, we store done per date
+    if (!a.doneMap) a.doneMap = {};
+    if (a.doneMap[dk]) {
+      delete a.doneMap[dk];
+      a.done = false;
+    } else {
+      a.doneMap[dk] = true;
+      a.done = true;
+    }
+    // Simple non-repeating
+    if (!a.repeat || a.repeat.length === 0) {
+      a.done = !a.done;
+      delete a.doneMap;
+    }
+    saveData();
+    renderCurrentView();
+  }
+}
+
+// ─── FORM DAYS ───
+function renderFormDays() {
+  const el = document.getElementById('formDays');
+  el.innerHTML = DAYS.map((d, i) => `<div class="form-day-chip" data-day="${i}" onclick="this.classList.toggle('active')">${d}</div>`).join('');
+}
+
+// ─── SETTINGS ───
+function toggleSetting(key) {
+  settings[key] = !settings[key];
+  saveData();
+  applySettings();
+  renderCurrentView();
+}
+function applySettings() {
+  document.getElementById('toggle24h').classList.toggle('on', settings.use24h);
+  document.getElementById('toggleCompleted').classList.toggle('on', settings.showCompleted);
+  document.getElementById('weekStartSelect').value = settings.weekStart;
+  updateClock();
+}
+function updateWeekStart() {
+  settings.weekStart = parseInt(document.getElementById('weekStartSelect').value);
+  saveData();
+  renderDaySelector();
+  renderCurrentView();
+}
+
+// ─── DATA EXPORT/IMPORT ───
+function exportData() {
+  const blob = new Blob([JSON.stringify({ activities, settings }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `dayplan-backup-${dateKey(new Date())}.json`;
+  a.click();
+}
+function importDataPrompt() { document.getElementById('importFile').click(); }
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.activities) activities = data.activities;
+      if (data.settings) settings = { ...settings, ...data.settings };
+      saveData();
+      applySettings();
+      renderDaySelector();
+      renderCurrentView();
+      alert('Data imported successfully!');
+    } catch(err) { alert('Invalid file format'); }
+  };
+  reader.readAsText(file);
+}
+function clearAllData() {
+  if (!confirm('Delete ALL activities? This cannot be undone.')) return;
+  activities = [];
+  saveData();
+  renderDaySelector();
+  renderCurrentView();
+}
+
+// ─── HELPERS ───
+function timeToMin(t) {
+  if (!t) return 0;
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+function formatTime(t) {
+  if (!t) return '';
+  if (settings.use24h) return t;
+  const [h, m] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${ampm}`;
+}
+function getCatColor(cat) {
+  const map = { work: '#60a5fa', personal: '#a78bfa', health: '#34d399', meal: '#fb923c', meeting: '#f472b6', errand: '#38bdf8', other: '#555570' };
+  return map[cat] || map.other;
+}
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function shakeElement(el) {
+  el.style.animation = 'none';
+  el.offsetHeight;
+  el.style.animation = 'shake 0.4s ease';
+}
+
+// ─── SERVICE WORKER REGISTRATION ───
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ─── KEYBOARD SHORTCUTS ───
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// ─── START ───
+init();
+</script>
+
+<style>
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+</body>
+</html>
